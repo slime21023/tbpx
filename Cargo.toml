@@ -1,0 +1,30 @@
+[package]
+name = "tbpx"
+version = "0.1.0"
+edition = "2024"
+description = "Lightweight pure-Rust tabular dirty data preprocessing primitives library"
+
+[features]
+default = ["encoding", "csv"]
+encoding = ["dep:encoding_rs", "dep:chardetng"]
+csv = []
+xlsx = ["dep:zip", "dep:quick-xml"]
+serde = ["dep:serde", "rust_decimal/serde"]
+chrono = ["dep:chrono"]
+
+[dependencies]
+rust_decimal = { version = "1", default-features = false, features = ["std"] }
+encoding_rs = { version = "0.8", optional = true }
+chardetng = { version = "0.1", optional = true }
+zip = { version = "2", default-features = false, features = ["deflate"], optional = true }
+quick-xml = { version = "0.37", optional = true }
+serde = { version = "1", features = ["derive"], optional = true }
+chrono = { version = "0.4", default-features = false, features = ["std"], optional = true }
+
+[dev-dependencies]
+serde_json = "1"
+proptest = "1"
+
+[[example]]
+name = "tbpx_demo"
+required-features = ["csv", "encoding"]
