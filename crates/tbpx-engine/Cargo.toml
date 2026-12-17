@@ -1,0 +1,18 @@
+[package]
+name = "tbpx-engine"
+version.workspace = true
+edition.workspace = true
+description = "Declarative tabular preprocessing engine built on top of tbpx"
+
+[dependencies]
+tbpx = { path = "../tbpx", features = ["csv", "encoding", "xlsx", "serde", "chrono"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+regex = "1"
+schemars = "0.8"
+arrow-array = { version = "54", default-features = false }
+arrow-schema = { version = "54", default-features = false }
+parquet = { version = "54", default-features = false, features = ["arrow", "snap"] }
+
+[dev-dependencies]
+tempfile = "3"
