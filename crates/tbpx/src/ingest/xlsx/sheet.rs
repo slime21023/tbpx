@@ -311,6 +311,30 @@ impl<R: Read + Seek> RowStream for XlsxSheetReader<'_, R> {
         self.apply_merges(&mut row);
         Ok(Some(row))
     }
+
+    fn read_row_into(&mut self, buf: &mut RawRow) -> Result<bool, Self::Error> {
+        match self.next_row()? {
+            Some(row) => {
+                buf.row_index = row.row_index;
+                let new_len = row.cells.len();
+                for (i, src) in row.cells.into_iter().enumerate() {
+                    if i < buf.cells.len() {
+                        buf.cells[i].text.clear();
+                        buf.cells[i].text.push_str(&src.text);
+                        buf.cells[i].flags = src.flags;
+                    } else {
+                        buf.cells.push(src);
+                    }
+                }
+                buf.cells.truncate(new_len);
+                Ok(true)
+            }
+            None => {
+                buf.clear();
+                Ok(false)
+            }
+        }
+    }
 }
 
 fn extract_row_index(e: &BytesStart<'_>, fallback: u64) -> u64 {

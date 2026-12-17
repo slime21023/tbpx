@@ -381,6 +381,12 @@ impl<R: Read> CsvReader<super::encoding::TranscodingReader<R>> {
         let transcoded = super::encoding::TranscodingReader::new(inner)?;
         Self::new(transcoded, opts)
     }
+
+    /// Return the encoding detected by the underlying [`super::encoding::TranscodingReader`].
+    #[inline]
+    pub fn detected_encoding(&self) -> super::encoding::DetectedEncoding {
+        self.inner.detected_encoding()
+    }
 }
 
 impl<R: Read> RowStream for CsvReader<R> {

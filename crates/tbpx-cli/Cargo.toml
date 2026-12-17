@@ -7,6 +7,7 @@ description = "Agent-first stateless CLI for dirty tabular data preprocessing"
 [[bin]]
 name = "tbpx"
 path = "src/main.rs"
+doc = false
 
 [dependencies]
 tbpx-engine = { path = "../tbpx-engine" }

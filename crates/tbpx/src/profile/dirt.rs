@@ -15,6 +15,9 @@ pub struct DirtStats {
     pub percent_signs: u64,
     pub cjk_numeric_units: u64,
     pub roc_dates: u64,
+    /// Count of pure-digit strings of length >= 2 starting with `'0'` (e.g. `"0050"`, `"01234567"`).
+    /// Signals identifier/code columns that should not be coerced to integers.
+    pub leading_zero_ints: u64,
 }
 
 impl DirtStats {
@@ -66,6 +69,12 @@ impl DirtStats {
         {
             self.cjk_numeric_units += 1;
         }
+        if trimmed.len() >= 2
+            && trimmed.starts_with('0')
+            && trimmed.bytes().all(|b| b.is_ascii_digit())
+        {
+            self.leading_zero_ints += 1;
+        }
     }
 
     pub fn merge(&mut self, other: &Self) {
@@ -79,6 +88,7 @@ impl DirtStats {
         self.percent_signs += other.percent_signs;
         self.cjk_numeric_units += other.cjk_numeric_units;
         self.roc_dates += other.roc_dates;
+        self.leading_zero_ints += other.leading_zero_ints;
     }
 }
 

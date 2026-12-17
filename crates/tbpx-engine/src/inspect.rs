@@ -24,6 +24,8 @@ pub struct InspectOptions {
     pub sheet: Option<String>,
     pub sample_rows: usize,
     pub lookahead_rows: usize,
+    /// Optional cap on body rows profiled (`None` = scan entire file).
+    pub max_rows: Option<u64>,
     /// When `true`, uses [`ProfilerOptions::fast_type_inference`] for maximum GB-scale speed.
     pub fast: bool,
 }
@@ -34,6 +36,7 @@ impl Default for InspectOptions {
             sheet: None,
             sample_rows: 5,
             lookahead_rows: 64,
+            max_rows: None,
             fast: false,
         }
     }
@@ -44,6 +47,7 @@ impl Default for InspectOptions {
 pub struct InspectResult {
     pub format: String,
     pub encoding: Option<String>,
+    pub had_bom: Option<bool>,
     pub delimiter: Option<String>,
     pub sheet_names: Vec<String>,
     pub active_sheet: Option<String>,
@@ -90,9 +94,12 @@ pub fn inspect_csv_reader<R: Read>(
     opts: &InspectOptions,
 ) -> Result<InspectResult, EngineError> {
     let csv = CsvReader::from_reader_auto_encoding(reader, CsvOptions::default())?;
+    let det = csv.detected_encoding();
     let delim = (csv.delimiter() as char).to_string();
     let mut res = inspect_stream(csv, opts)?;
     res.format = "csv".to_owned();
+    res.encoding = Some(det.encoding.name().to_owned());
+    res.had_bom = Some(det.had_bom());
     res.delimiter = Some(delim);
     Ok(res)
 }
@@ -162,11 +169,19 @@ where
     let target_width = suggested_headers.len();
     let mut sample_rows = Vec::with_capacity(opts.sample_rows);
     let mut row = RawRow::default();
+    let mut profiled_rows = 0u64;
 
     while window.read_row_into(&mut row).map_err(Into::into)? {
         if is_empty_row(&row) || summary_det.is_summary_row(&row) {
             continue;
         }
+        if let Some(limit) = opts.max_rows
+            && profiled_rows >= limit
+        {
+            break;
+        }
+        profiled_rows += 1;
+
         if target_width > 0 {
             align_row_width(&mut row, target_width, WidthAlignMode::PadAndTruncate);
         }
@@ -186,6 +201,7 @@ where
     Ok(InspectResult {
         format: "unknown".to_owned(),
         encoding: None,
+        had_bom: None,
         delimiter: None,
         sheet_names: Vec::new(),
         active_sheet: None,
@@ -220,7 +236,29 @@ pub fn plan_from_inspect(inspect: &InspectResult, output_format: OutputFormat) -
                 .name
                 .clone()
                 .unwrap_or_else(|| format!("col_{}", i + 1));
-            let target_type = SpecValueType::from(col.inference.inferred_type);
+            let mut target_type = SpecValueType::from(col.inference.inferred_type);
+
+            if col.non_null_count > 0 {
+                let total = col.non_null_count as f64;
+                let date_ratio = col.type_hits.date_hits as f64 / total;
+                let roc_ratio = col.dirt.roc_dates as f64 / total;
+
+                // Promote compact 7/8-digit ROC or ISO date columns (e.g. `1151217`) from Int -> Date
+                if target_type == SpecValueType::Int
+                    && date_ratio >= 0.95
+                    && (roc_ratio >= 0.95 || looks_like_date_col_name(&name))
+                {
+                    target_type = SpecValueType::Date;
+                }
+
+                // Protect identifier/code columns with leading zeros (e.g. `"0050"`, tax IDs, zip codes)
+                if matches!(target_type, SpecValueType::Int | SpecValueType::Decimal)
+                    && (col.dirt.leading_zero_ints > 0 || looks_like_code_col_name(&name))
+                {
+                    target_type = SpecValueType::Text;
+                }
+            }
+
             let decimal_scale = if target_type == SpecValueType::Decimal {
                 Some(6)
             } else {
@@ -253,4 +291,29 @@ pub fn plan_from_inspect(inspect: &InspectResult, output_format: OutputFormat) -
         },
         ..Spec::default()
     }
+}
+
+fn looks_like_date_col_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    name.contains("日期")
+        || name.contains("年月日")
+        || lower.contains("date")
+        || lower == "day"
+}
+
+fn looks_like_code_col_name(name: &str) -> bool {
+    let lower = name.to_ascii_lowercase();
+    name.contains("代號")
+        || name.contains("代碼")
+        || name.contains("編號")
+        || name.contains("統編")
+        || name.contains("電話")
+        || name.contains("手機")
+        || name.contains("郵遞區號")
+        || lower.contains("code")
+        || lower.contains("zip")
+        || lower.contains("phone")
+        || lower.contains("sku")
+        || lower == "id"
+        || lower.ends_with("_id")
 }

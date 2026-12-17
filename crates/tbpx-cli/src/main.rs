@@ -66,6 +66,9 @@ enum Command {
         /// Maximum number of body sample rows to include (default: 5).
         #[arg(long, default_value_t = 5)]
         sample: usize,
+        /// Optional cap on body rows profiled (for rapid sampling of GB-scale files).
+        #[arg(long)]
+        max_rows: Option<u64>,
         /// Fast mode: skip quantiles, HLL cardinality, and Top-K for maximum GB-scale speed.
         #[arg(long)]
         fast: bool,
@@ -83,6 +86,9 @@ enum Command {
         /// Write the generated spec JSON to a file path (also returned in stdout JSON).
         #[arg(long)]
         out: Option<PathBuf>,
+        /// Optional cap on body rows profiled (for rapid planning on GB-scale files).
+        #[arg(long)]
+        max_rows: Option<u64>,
         /// Fast mode during initial profiling.
         #[arg(long)]
         fast: bool,
@@ -170,11 +176,13 @@ fn execute_command(cmd: Command) -> (&'static str, Result<Value, EngineError>) {
             file,
             sheet,
             sample,
+            max_rows,
             fast,
         } => {
             let opts = InspectOptions {
                 sheet,
                 sample_rows: sample,
+                max_rows,
                 fast,
                 ..InspectOptions::default()
             };
@@ -187,10 +195,12 @@ fn execute_command(cmd: Command) -> (&'static str, Result<Value, EngineError>) {
             sheet,
             output_format,
             out,
+            max_rows,
             fast,
         } => {
             let opts = InspectOptions {
                 sheet,
+                max_rows,
                 fast,
                 ..InspectOptions::default()
             };
