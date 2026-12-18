@@ -1,0 +1,79 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="3. Taipei Company Registry (HTML Quarantine)"
+  description="Case study: protecting leading-zero Tax IDs and quarantining a live server HTML error page injected into CSV."
+  currentPath="/case-studies/taipei-company-html-injection"
+  parentTitle="Taiwan Open Data Case Studies"
+  parentHref="/case-studies"
+>
+  <h1>Case Study 3: Taipei Company Registry (Live HTML Injection)</h1>
+  <p class="jtd-lead">
+    Real-world API exports sometimes fail mid-stream and append an HTML error page directly onto the
+    CSV response. This case study demonstrates fault-tolerant ingestion and dead-letter quarantine on
+    live data from <code>data.taipei</code>.
+  </p>
+
+  <div class="metric-strip">
+    <div class="metric"><span class="metric-label">Input</span><span class="metric-value">67.2 KB CSV</span></div>
+    <div class="metric"><span class="metric-label">Clean Rows</span><span class="metric-value">500</span></div>
+    <div class="metric"><span class="metric-label">Quarantined</span><span class="metric-value">1 (Row 501)</span></div>
+    <div class="metric"><span class="metric-label">Crashes</span><span class="metric-value">0</span></div>
+  </div>
+
+  <h2>Dataset Profile &amp; Real-World Incident</h2>
+  <ul>
+    <li><strong>Source</strong>: Taipei City Open Data Portal (<code>data.taipei</code>), company registration dataset (<code>_id</code>, <code>_importdate</code>, <code>統編</code>, <code>公司名稱</code>, <code>公司地址</code>, <code>addr_x</code>, <code>addr_y</code>).</li>
+    <li><strong>Two real hazards caught</strong>:
+      <ol>
+        <li><code>統編</code> (Taiwan 8-digit company Tax ID) contains leading zeros (e.g. <code>04541302</code>) and was automatically protected as <code>text</code> by <code>tbpx plan</code>.</li>
+        <li>At <strong>row 501</strong>, the upstream API encountered an internal error and appended an entire <code>&lt;!doctype html&gt; ... &lt;title&gt;Slim Application Error&lt;/title&gt;</code> page into the CSV body.</li>
+      </ol>
+    </li>
+  </ul>
+
+  <h2>CLI Workflow</h2>
+  <pre><code>tbpx inspect taipei_opendata.csv --sample 2
+tbpx plan taipei_opendata.csv --output-format parquet --out taipei_spec.json
+tbpx run taipei_opendata.csv --spec taipei_spec.json \
+  --out taipei_clean.parquet \
+  --quarantine taipei_q.jsonl</code></pre>
+
+  <h2>Quarantine Record Captured (<code>taipei_q.jsonl</code>)</h2>
+  <p>
+    Instead of crashing the pipeline or polluting the Parquet output, <code>tbpx</code> wrote all
+    500 valid rows cleanly and isolated the corrupted row with its exact row index and violation reason:
+  </p>
+  <pre><code>&#123;
+  "row_index": 501,
+  "raw_cells": [
+    "&lt;!doctype html&gt;&lt;html lang=\"en\"&gt; ... &lt;meta name=\"viewport\" content=\"width=device-width",
+    " initial-scale=1\"&gt; &lt;title&gt;Slim Application Error&lt;/title&gt; ...",
+    "Arial",
+    "Verdana",
+    "sans-serif&#125; ... &lt;h1&gt;Slim Application Error&lt;/h1&gt; ... &lt;/html&gt;",
+    "",
+    ""
+  ],
+  "violations": [
+    &#123;
+      "col_index": 1,
+      "col_name": "_importdate",
+      "raw": " initial-scale=1\"&gt; &lt;title&gt;Slim Application Error&lt;/title&gt; ...",
+      "kind": "parse:invalid date",
+      "message": "failed to parse as DateTime: invalid date"
+    &#125;
+  ]
+&#125;</code></pre>
+
+  <div class="callout warn">
+    <div class="callout-title">Why Quarantine Matters for AI Agents</div>
+    <p>
+      An AI agent inspecting <code>taipei_q.jsonl</code> immediately recognizes that row 501 is an
+      upstream HTTP/HTML error page rather than a schema mistake — allowing it to accept the 500
+      clean rows or trigger an API retry automatically.
+    </p>
+  </div>
+</DocsLayout>

@@ -1,0 +1,112 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="Engine & Agent CLI"
+  description="Agent-first stateless CLI subcommands, JSON envelopes, exit codes, Spec schema, constraints, and Parquet output."
+  currentPath="/cli"
+>
+  <h1>Engine &amp; Agent CLI (<code>tbpx</code>)</h1>
+  <p class="jtd-lead">
+    <code>tbpx-engine</code> and <code>tbpx-cli</code> turn the core primitives into a stateless,
+    Spec-driven preprocessing tool designed for autonomous AI agents and automated data pipelines.
+  </p>
+
+  <h2>Recommended Agent Loop</h2>
+  <pre><code># 1. (Optional) Discover the Spec JSON Schema
+tbpx schema
+
+# 2. Read-only inspection (encoding, delimiter, headers, bounded preview, EDA)
+tbpx inspect report.csv --sample 5 --max-rows 50000
+
+# 3. Auto-generate an editable draft Spec
+tbpx plan report.csv --output-format parquet --out spec.json
+
+# 4. Validate &amp; preview errors without writing output files
+tbpx dry-run report.csv --spec spec.json
+
+# 5. Execute in constant-memory streaming mode -&gt; Parquet + Quarantine + Audit Report
+tbpx run report.csv --spec spec.json --out clean.parquet --quarantine bad.jsonl --report report.json</code></pre>
+
+  <h2>Subcommand Reference</h2>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="CLI subcommands">
+    <table>
+      <thead>
+        <tr>
+          <th>Subcommand</th>
+          <th>Purpose</th>
+          <th>Key Flags</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>tbpx inspect &lt;FILE&gt;</code></td>
+          <td>Read-only probe returning encoding, BOM, delimiter, sheets, top-5 header candidates, sample rows, and streaming EDA profile.</td>
+          <td><code>--sheet</code>, <code>--sample &lt;N&gt;</code>, <code>--max-rows &lt;N&gt;</code>, <code>--fast</code></td>
+        </tr>
+        <tr>
+          <td><code>tbpx plan &lt;FILE&gt;</code></td>
+          <td>Synthesize an editable draft <code>spec.json</code> with ROC date promotion and leading-zero identifier protection.</td>
+          <td><code>--sheet</code>, <code>--output-format csv|jsonl|parquet</code>, <code>--out &lt;PATH&gt;</code>, <code>--max-rows &lt;N&gt;</code></td>
+        </tr>
+        <tr>
+          <td><code>tbpx dry-run &lt;FILE&gt;</code></td>
+          <td>Compile <code>Spec</code> and simulate execution without writing output files; reports per-column error counts and bounded <code>sample_errors</code> (max 5/column).</td>
+          <td><code>--spec &lt;PATH&gt;</code>, <code>--limit &lt;N&gt;</code></td>
+        </tr>
+        <tr>
+          <td><code>tbpx run &lt;FILE&gt;</code></td>
+          <td>Stream cleaned rows to UTF-8 CSV, JSONL, or Snappy Parquet, diverting bad rows to JSONL quarantine and emitting an <code>ExecutionReport</code>.</td>
+          <td><code>--spec &lt;PATH&gt;</code>, <code>--out &lt;PATH&gt;</code>, <code>--format</code>, <code>--quarantine</code>, <code>--report</code></td>
+        </tr>
+        <tr>
+          <td><code>tbpx schema</code></td>
+          <td>Emit the complete JSON Schema for <code>Spec</code> (<code>schema_version: "1"</code>).</td>
+          <td><code>--compact</code></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>JSON Envelope &amp; Deterministic Exit Codes</h2>
+  <p>
+    Every subcommand writes a uniform JSON envelope to <code>stdout</code> (add <code>--compact</code>
+    for single-line output):
+  </p>
+  <pre><code>&#123;
+  "ok": false,
+  "command": "dry-run",
+  "error": &#123;
+    "code": "QUALITY_GATE_FAILED",
+    "message": "quality gate failed: error_rate (0.0999) exceeded max_error_rate (0.0000)",
+    "hint": "Inspect sample errors or quarantine rows, then adjust column types, custom units, constraints, or quality_gate thresholds.",
+    "exit_code": 3
+  &#125;
+&#125;</code></pre>
+
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Deterministic exit codes">
+    <table>
+      <thead>
+        <tr>
+          <th>Exit Code</th>
+          <th>Error Code</th>
+          <th>Meaning</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><code>0</code></td><td>—</td><td>Success</td></tr>
+        <tr><td><code>1</code></td><td><code>INVALID_SPEC</code></td><td>Invalid CLI arguments, malformed Spec JSON, or invalid regex/bounds</td></tr>
+        <tr><td><code>2</code></td><td><code>IO_ERROR</code> / <code>TBPX_ERROR</code></td><td>Missing file, permission error, or corrupted archive/stream</td></tr>
+        <tr><td><code>3</code></td><td><code>QUALITY_GATE_FAILED</code></td><td><code>max_error_rate</code> / <code>max_quarantined_rows</code> exceeded or <code>abort</code> policy triggered</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Built-In Constraints &amp; Parquet Mapping</h2>
+  <ul>
+    <li><strong>Constraints</strong>: <code>not_null</code>, <code>min</code> / <code>max</code> (inclusive numeric bounds), <code>min_len</code> / <code>max_len</code> (Unicode char length), pre-compiled <code>regex</code>, and <code>allowed_values</code> whitelist.</li>
+    <li><strong>Error Policies</strong>: <code>nullify</code>, <code>keep_raw</code>, <code>quarantine_row</code> (default), and <code>abort</code> (configurable globally or per column).</li>
+    <li><strong>Parquet / Arrow Types</strong>: <code>bool</code> → <code>Boolean</code>, <code>int</code> → <code>Int64</code>, <code>float</code> → <code>Float64</code>, <code>decimal</code> → <code>Decimal128(38, scale)</code>, <code>date</code> → <code>Date32</code>, <code>datetime</code> → <code>Timestamp(Microsecond)</code>, <code>text</code> → <code>Utf8</code> (flushed in constant-memory <code>batch_size</code> RowGroups with Snappy compression).</li>
+  </ul>
+</DocsLayout>

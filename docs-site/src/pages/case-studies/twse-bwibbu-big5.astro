@@ -1,0 +1,60 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="2. TWSE P/E & Yield (Big5 CSV)"
+  description="Case study: auto-detecting legacy Big5 encoding, skipping preamble title rows, and normalizing trailing commas."
+  currentPath="/case-studies/twse-bwibbu-big5"
+  parentTitle="Taiwan Open Data Case Studies"
+  parentHref="/case-studies"
+>
+  <h1>Case Study 2: TWSE P/E Ratio, Dividend Yield &amp; P/B (Big5)</h1>
+  <p class="jtd-lead">
+    Handling classic Taiwanese legacy financial exports encoded in <strong>Big5</strong> with a
+    Chinese title preamble row, trailing commas, and <code>"-"</code> missing-value placeholders.
+  </p>
+
+  <div class="metric-strip">
+    <div class="metric"><span class="metric-label">Detected Encoding</span><span class="metric-value">Big5</span></div>
+    <div class="metric"><span class="metric-label">Detected Header</span><span class="metric-value">Row 1</span></div>
+    <div class="metric"><span class="metric-label">Rows Emitted</span><span class="metric-value">1,087 / 1,087</span></div>
+    <div class="metric"><span class="metric-label">Error Rate</span><span class="metric-value">0.0%</span></div>
+  </div>
+
+  <h2>Dataset Profile &amp; Dirty Characteristics</h2>
+  <ul>
+    <li><strong>Source</strong>: <code>https://www.twse.com.tw/exchangeReport/BWIBBU_d?response=csv</code> (65.9 KB).</li>
+    <li><strong>Real-world quirks</strong>:
+      <ul>
+        <li>Encoded in <strong>Big5</strong> without a BOM — causes mojibake or UTF-8 decode crashes in standard CSV parsers.</li>
+        <li>Row 0 is a single-cell Chinese report title preamble rather than column headers.</li>
+        <li>Every row ends with a trailing comma, creating an unnamed 9th column.</li>
+        <li>Missing P/E ratios and yields are encoded as <code>"-"</code>.</li>
+      </ul>
+    </li>
+  </ul>
+
+  <h2>CLI Workflow</h2>
+  <pre><code># 1. Inspect detects Big5 encoding and skips row 0 preamble automatically
+tbpx inspect twse_bwibbu_big5.csv --sample 2
+
+# 2. Plan &amp; Dry-Run
+tbpx plan twse_bwibbu_big5.csv --output-format parquet --out bwibbu_spec.json
+tbpx dry-run twse_bwibbu_big5.csv --spec bwibbu_spec.json</code></pre>
+
+  <h2>Observed Output</h2>
+  <pre><code>encoding=Big5, had_bom=false, delim=",", header_row=1
+headers=證券代號 | 證券名稱 | 收盤價 | 殖利率(%) | 股利年度 | 本益比 | 股價淨值比 | 財報年/季 | col_9
+dry-run: ok=true, emitted=1087, quarantined=0, error_rate=0.0</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-title">Key Win: Streaming Big5 + Structural Normalization</div>
+    <p>
+      <code>TranscodingReader</code> detected <code>Big5</code> on the leading 64 KB sample and
+      streamed UTF-8 bytes into <code>CsvReader</code>. <code>detect_header_row</code> skipped the
+      preamble title at row 0, <code>normalize_header_names</code> named the trailing column
+      <code>col_9</code>, and <code>NullCleaner</code> cleanly converted <code>"-"</code> placeholders to <code>Null</code>.
+    </p>
+  </div>
+</DocsLayout>

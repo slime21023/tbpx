@@ -1,0 +1,282 @@
+---
+import '../styles/just-the-docs.css';
+import { NAV_ITEMS, flattenNav, withBase } from '../data/nav';
+
+interface Props {
+  title: string;
+  description?: string;
+  currentPath: string;
+  parentTitle?: string;
+  parentHref?: string;
+}
+
+const { title, description, currentPath, parentTitle, parentHref } = Astro.props;
+const flat = flattenNav();
+const currentIdx = flat.findIndex((item) => item.href === currentPath);
+const prevPage = currentIdx > 0 ? flat[currentIdx - 1] : null;
+const nextPage = currentIdx >= 0 && currentIdx + 1 < flat.length ? flat[currentIdx + 1] : null;
+
+const searchIndex = flat.map((item) => ({
+  title: item.title,
+  href: withBase(item.href),
+  description: item.description,
+  keywords: item.keywords.join(' '),
+}));
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline>
+      try {
+        const saved = localStorage.getItem('color-scheme');
+        if (saved === 'light' || saved === 'dark') {
+          document.querySelector('meta[name="color-scheme"]').content = saved;
+        }
+      } catch {}
+    </script>
+    <title>{title} | tbpx</title>
+    {description && <meta name="description" content={description} />}
+  </head>
+  <body id="top">
+    <div class="side-bar">
+      <div class="side-bar-inner">
+        <div class="site-header">
+          <a href={withBase('/')} class="site-title">tbpx</a>
+          <button
+            id="menu-button"
+            class="mobile-menu-btn"
+            type="button"
+            aria-label="Toggle navigation"
+            aria-expanded="false"
+            aria-controls="site-nav"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+        </div>
+
+        <nav id="site-nav" class="site-nav" aria-label="Main">
+          <ul class="nav-list">
+            {NAV_ITEMS.map((item, idx) => {
+              const hasChildren = Boolean(item.children && item.children.length > 0);
+              const childActive = item.children?.some((c) => c.href === currentPath) ?? false;
+              const expanded = currentPath === item.href || childActive;
+              const subId = `nav-sub-${idx}`;
+              return (
+                <li class="nav-list-item">
+                  <div class="nav-list-row">
+                    <a
+                      class="nav-list-link"
+                      href={withBase(item.href)}
+                      aria-current={currentPath === item.href ? 'page' : undefined}
+                    >
+                      {item.title}
+                    </a>
+                    {hasChildren && (
+                      <button
+                        class="nav-list-expander"
+                        type="button"
+                        aria-label={`Toggle ${item.title} pages`}
+                        aria-expanded={expanded ? 'true' : 'false'}
+                        aria-controls={subId}
+                      >
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                          <polyline points="9 6 15 12 9 18" />
+                        </svg>
+                      </button>
+                    )}
+                  </div>
+                  {hasChildren && (
+                    <ul id={subId} class="nav-list nav-list-children" hidden={!expanded}>
+                      {item.children!.map((child) => (
+                        <li class="nav-list-item">
+                          <a
+                            class="nav-list-link"
+                            href={withBase(child.href)}
+                            aria-current={currentPath === child.href ? 'page' : undefined}
+                          >
+                            {child.title}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+
+        <footer class="site-footer">
+          Just the Docs style · Built with Astro
+        </footer>
+      </div>
+    </div>
+
+    <div class="main">
+      <header class="main-header">
+        <div class="search" role="search">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            id="search-input"
+            class="search-input"
+            type="search"
+            placeholder="Search tbpx"
+            aria-label="Search documentation"
+            autocomplete="off"
+          />
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+
+        <nav class="aux-nav" aria-label="Auxiliary">
+          <button id="theme-toggle" class="aux-nav-btn" type="button" aria-label="Toggle color theme">
+            Dark
+          </button>
+          <a href="https://github.com/slime21023/tbpx" target="_blank" rel="noreferrer">
+            tbpx on GitHub
+          </a>
+        </nav>
+      </header>
+
+      <div class="main-content-wrap">
+        {parentTitle && parentHref && (
+          <nav class="breadcrumb-nav" aria-label="Breadcrumb">
+            <a href={withBase(parentHref)}>{parentTitle}</a>
+            <span>/</span>
+            <span>{title}</span>
+          </nav>
+        )}
+
+        <main class="main-content">
+          <slot />
+        </main>
+
+        <footer class="content-footer">
+          <div class="content-footer-row">
+            <a href="#top">Back to top</a>
+            <div class="content-pager">
+              {prevPage && <a href={withBase(prevPage.href)}>← {prevPage.title}</a>}
+              {nextPage && <a href={withBase(nextPage.href)}>{nextPage.title} →</a>}
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+
+    <script define:vars={{ searchIndex }}>
+      // Two-state color-scheme toggle (reverts cleanly to OS preference)
+      const themeBtn = document.getElementById('theme-toggle');
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      const getSystemDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const getRendered = () => {
+        if (meta.content === 'dark') return 'dark';
+        if (meta.content === 'light') return 'light';
+        return getSystemDark() ? 'dark' : 'light';
+      };
+      const syncThemeLabel = () => {
+        if (themeBtn) themeBtn.textContent = getRendered() === 'dark' ? 'Light mode' : 'Dark mode';
+      };
+      syncThemeLabel();
+
+      themeBtn?.addEventListener('click', () => {
+        const target = getRendered() === 'dark' ? 'light' : 'dark';
+        const sys = getSystemDark() ? 'dark' : 'light';
+        try {
+          if (target === sys) {
+            localStorage.removeItem('color-scheme');
+            meta.content = 'light dark';
+          } else {
+            localStorage.setItem('color-scheme', target);
+            meta.content = target;
+          }
+        } catch {
+          meta.content = target;
+        }
+        syncThemeLabel();
+      });
+
+      window.addEventListener('storage', (e) => {
+        if (e.key === 'color-scheme') {
+          meta.content = e.newValue ?? 'light dark';
+          syncThemeLabel();
+        }
+      });
+
+      // Mobile nav toggle
+      const menuBtn = document.getElementById('menu-button');
+      const siteNav = document.getElementById('site-nav');
+      menuBtn?.addEventListener('click', () => {
+        const open = siteNav.classList.toggle('is-open');
+        menuBtn.setAttribute('aria-expanded', String(open));
+      });
+
+      // Collapsible sidebar sub-lists (Just the Docs expander behavior)
+      document.querySelectorAll('.nav-list-expander').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const id = btn.getAttribute('aria-controls');
+          const list = id ? document.getElementById(id) : null;
+          if (!list) return;
+          const expanded = btn.getAttribute('aria-expanded') === 'true';
+          btn.setAttribute('aria-expanded', String(!expanded));
+          list.hidden = expanded;
+        });
+      });
+
+      // Instant client-side search
+      const input = document.getElementById('search-input');
+      const results = document.getElementById('search-results');
+      input?.addEventListener('input', () => {
+        const q = input.value.trim().toLowerCase();
+        if (!q) {
+          results.hidden = true;
+          results.innerHTML = '';
+          return;
+        }
+        const matches = searchIndex.filter((item) =>
+          (item.title + ' ' + item.description + ' ' + item.keywords).toLowerCase().includes(q)
+        );
+        results.innerHTML = matches.length
+          ? matches
+              .map(
+                (m) =>
+                  `<a class="search-result-item" href="${m.href}"><span class="search-result-title">${m.title}</span><span class="search-result-desc">${m.description}</span></a>`
+              )
+              .join('')
+          : '<div class="search-result-item"><span class="search-result-desc">No matching pages found.</span></div>';
+        results.hidden = false;
+      });
+      document.addEventListener('click', (e) => {
+        if (results && !e.target.closest('.search')) {
+          results.hidden = true;
+        }
+      });
+
+      // Subtle Just the Docs copy-code button on every <pre>
+      document.querySelectorAll('.main-content pre').forEach((pre) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'copy-code-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', async () => {
+          const code = pre.querySelector('code')?.textContent ?? pre.textContent ?? '';
+          try {
+            await navigator.clipboard.writeText(code);
+            btn.textContent = 'Copied';
+            setTimeout(() => (btn.textContent = 'Copy'), 1400);
+          } catch {}
+        });
+        pre.appendChild(btn);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,751 @@
+/* Authentic Just the Docs layout & visual tokens (light-dark() + logical properties) */
+
+:root {
+  color-scheme: light dark;
+
+  &:has(> head > meta[name="color-scheme"][content="dark"]) {
+    color-scheme: dark;
+  }
+  &:has(> head > meta[name="color-scheme"][content="light"]) {
+    color-scheme: light;
+  }
+
+  /* Authentic Just the Docs Light & Dark palettes */
+  --bg-body: light-dark(#ffffff, #27262b);
+  --bg-sidebar: light-dark(#f5f6fa, #27262b);
+  --bg-code: light-dark(#f5f6fa, #302d36);
+  --bg-table: light-dark(#ffffff, #2d2b32);
+  --bg-nav-active-start: light-dark(rgba(235, 237, 245, 1), rgba(48, 45, 54, 1));
+  --bg-nav-active-mid: light-dark(rgba(235, 237, 245, 0.8), rgba(48, 45, 54, 0.8));
+  --bg-nav-active-end: light-dark(rgba(235, 237, 245, 0), rgba(48, 45, 54, 0));
+
+  --bg-callout-note: light-dark(rgba(114, 83, 237, 0.08), rgba(156, 133, 247, 0.12));
+  --bg-callout-tip: light-dark(rgba(0, 156, 123, 0.08), rgba(45, 212, 168, 0.12));
+  --bg-callout-warn: light-dark(rgba(247, 126, 126, 0.09), rgba(247, 179, 43, 0.12));
+
+  --text-body: light-dark(#5c5962, #e6e1e8);
+  --text-heading: light-dark(#27262b, #f5f6fa);
+  --text-muted: light-dark(#959396, #959396);
+
+  --border-color: light-dark(#eeebee, #44434d);
+  --accent: light-dark(#7253ed, #9c85f7);
+  --accent-hover: light-dark(#5c3fd6, #b7a5fa);
+  --accent-tip: light-dark(#009c7b, #2dd4a8);
+  --accent-warn: light-dark(#dd2e2e, #f7b32b);
+
+  --shadow-elevated: light-dark(
+    0 1px 2px rgba(0, 0, 0, 0.12), 0 3px 10px rgba(0, 0, 0, 0.08),
+    0 1px 3px rgba(0, 0, 0, 0.35), 0 4px 12px rgba(0, 0, 0, 0.25)
+  );
+
+  --nav-width: 264px;
+  --content-width: 800px;
+  --header-height: 60px;
+
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "SFMono-Regular", Menlo, Consolas, Monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 16px;
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-body);
+  background-color: var(--bg-body);
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:not([class]) {
+  text-decoration: underline;
+  text-decoration-color: var(--border-color);
+  text-underline-offset: 2px;
+}
+
+a:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--accent) 45%, transparent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Authentic Just the Docs centered 1064px geometry with full-bleed left sidebar */
+.side-bar {
+  position: fixed;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  inline-size: var(--nav-width);
+  background-color: var(--bg-sidebar);
+  border-inline-end: 1px solid var(--border-color);
+  overflow-y: auto;
+}
+
+@media (min-width: 66.5rem) {
+  .side-bar {
+    inline-size: calc((100% - (var(--nav-width) + var(--content-width))) / 2 + var(--nav-width));
+    min-inline-size: var(--nav-width);
+  }
+}
+
+.side-bar-inner {
+  inline-size: var(--nav-width);
+  min-block-size: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: var(--header-height);
+  min-block-size: var(--header-height);
+  padding-inline: 2rem 1.5rem;
+  border-block-end: 1px solid var(--border-color);
+}
+
+.site-title {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.25;
+  color: var(--text-heading);
+  text-decoration: none;
+  letter-spacing: -0.01em;
+}
+
+.site-title:hover {
+  color: var(--text-heading);
+  text-decoration: none;
+}
+
+.site-nav {
+  flex: 1;
+  padding-block: 1.5rem 2rem;
+}
+
+.nav-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-list-item {
+  position: relative;
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.nav-list-row {
+  display: flex;
+  align-items: center;
+}
+
+.nav-list-link {
+  flex: 1;
+  display: block;
+  min-block-size: 2rem;
+  line-height: 1.5rem;
+  padding-block: 0.25rem;
+  padding-inline: 2rem 1rem;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.nav-list-link:hover {
+  background-image: linear-gradient(
+    -90deg,
+    var(--bg-nav-active-start) 0%,
+    var(--bg-nav-active-mid) 80%,
+    var(--bg-nav-active-end) 100%
+  );
+  text-decoration: none;
+}
+
+/* Just the Docs signature active item: gradient highlight + bold heading text (no left bar) */
+.nav-list-link[aria-current="page"] {
+  font-weight: 600;
+  color: var(--text-heading);
+  background-image: linear-gradient(
+    -90deg,
+    var(--bg-nav-active-start) 0%,
+    var(--bg-nav-active-mid) 80%,
+    var(--bg-nav-active-end) 100%
+  );
+}
+
+.nav-list-expander {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2rem;
+  block-size: 2rem;
+  margin-inline-end: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.nav-list-expander:hover {
+  background-color: var(--bg-nav-active-mid);
+  border-radius: 4px;
+}
+
+.nav-list-expander svg {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  transition: transform 0.15s ease;
+}
+
+.nav-list-expander[aria-expanded="true"] svg {
+  transform: rotate(90deg);
+}
+
+.nav-list-children[hidden] {
+  display: none;
+}
+
+.nav-list-children .nav-list-link {
+  padding-inline-start: 2.75rem;
+  font-size: 0.84rem;
+  color: var(--text-body);
+}
+
+.nav-list-children .nav-list-link[aria-current="page"] {
+  color: var(--text-heading);
+}
+
+.site-footer {
+  padding: 1rem 1.5rem 1.25rem 2rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+/* Main Column */
+.main {
+  margin-inline-start: var(--nav-width);
+  max-inline-size: var(--content-width);
+  min-block-size: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 66.5rem) {
+  .main {
+    margin-inline-start: max(
+      var(--nav-width),
+      calc((100% - (var(--nav-width) + var(--content-width))) / 2 + var(--nav-width))
+    );
+  }
+}
+
+/* Top Utility Bar (.main-header) — seamless flush search + aux-nav */
+.main-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: var(--header-height);
+  min-block-size: var(--header-height);
+  padding-inline: 2rem;
+  background-color: var(--bg-body);
+  border-block-end: 1px solid var(--border-color);
+}
+
+.search {
+  position: relative;
+  flex: 1;
+  max-inline-size: 32rem;
+  display: flex;
+  align-items: center;
+}
+
+.search-icon {
+  position: absolute;
+  inset-inline-start: 0;
+  inline-size: 1rem;
+  block-size: 1rem;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.search-input {
+  inline-size: 100%;
+  padding-block: 0.5rem;
+  padding-inline: 1.75rem 0.5rem;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--text-body);
+  background: transparent;
+  border: 0;
+}
+
+.search-input:focus {
+  outline: none;
+}
+
+.search-input::placeholder {
+  color: var(--text-muted);
+}
+
+.search-results {
+  position: absolute;
+  inset-block-start: calc(100% + 0.5rem);
+  inset-inline: 0;
+  background-color: var(--bg-body);
+  border-radius: 4px;
+  box-shadow: var(--shadow-elevated);
+  border: 1px solid var(--border-color);
+  max-block-size: 22rem;
+  overflow-y: auto;
+  z-index: 30;
+}
+
+.search-results[hidden] {
+  display: none;
+}
+
+.search-result-item {
+  display: block;
+  padding: 0.65rem 1rem;
+  border-block-end: 1px solid var(--border-color);
+  text-decoration: none;
+}
+
+.search-result-item:last-child {
+  border-block-end: 0;
+}
+
+.search-result-item:hover {
+  background-color: var(--bg-code);
+  text-decoration: none;
+}
+
+.search-result-title {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.search-result-desc {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Aux Nav (top-right subtle links, Just the Docs style) */
+.aux-nav {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  font-size: 0.85rem;
+  flex-shrink: 0;
+}
+
+.aux-nav-btn {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.aux-nav-btn:hover {
+  color: var(--accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.mobile-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.25rem;
+  block-size: 2.25rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Main Content Wrap */
+.main-content-wrap {
+  flex: 1;
+  padding: 2rem 2rem 3rem;
+}
+
+.breadcrumb-nav {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-block-end: 0.75rem;
+}
+
+.breadcrumb-nav span {
+  margin-inline: 0.35rem;
+}
+
+/* Authentic Just the Docs Typography */
+.main-content h1 {
+  font-size: 2.25rem;
+  line-height: 1.25;
+  font-weight: 300;
+  color: var(--text-heading);
+  margin-block: 0 0.75rem;
+  letter-spacing: -0.02em;
+}
+
+.jtd-lead {
+  font-size: 1.125rem;
+  font-weight: 300;
+  line-height: 1.55;
+  color: var(--text-body);
+  margin-block: 0 1.75rem;
+}
+
+.main-content h2 {
+  font-size: 1.5rem;
+  font-weight: 400;
+  line-height: 1.3;
+  color: var(--text-heading);
+  margin-block: 2rem 0.65rem;
+}
+
+.main-content h3 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--text-heading);
+  margin-block: 1.5rem 0.5rem;
+}
+
+.main-content p {
+  margin-block: 0 1rem;
+}
+
+.main-content ul,
+.main-content ol {
+  margin-block: 0 1rem;
+  padding-inline-start: 1.5rem;
+}
+
+.main-content li {
+  margin-block-end: 0.35rem;
+}
+
+/* Inline & Block Code */
+code {
+  font-family: var(--font-mono);
+  font-size: 0.82em;
+  padding: 0.15em 0.35em;
+  border-radius: 4px;
+  background-color: var(--bg-code);
+  border: 1px solid var(--border-color);
+  color: var(--text-heading);
+}
+
+pre {
+  position: relative;
+  margin-block: 0 1.25rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--bg-code);
+  border-radius: 4px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+pre code {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  font-size: inherit;
+}
+
+.copy-code-btn {
+  position: absolute;
+  inset-block-start: 0.45rem;
+  inset-inline-end: 0.45rem;
+  padding: 0.2rem 0.5rem;
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  background-color: var(--bg-body);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.12s ease;
+}
+
+pre:hover .copy-code-btn,
+.copy-code-btn:focus-visible {
+  opacity: 1;
+}
+
+.copy-code-btn:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+/* Callouts (Just the Docs elevated left-accent card) */
+.callout {
+  padding: 0.85rem 1rem;
+  margin-block: 1.25rem;
+  border-radius: 4px;
+  border-inline-start: 4px solid var(--accent);
+  background-color: var(--bg-callout-note);
+  box-shadow: var(--shadow-elevated);
+}
+
+.callout-title {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent);
+  margin-block-end: 0.3rem;
+}
+
+.callout.tip {
+  border-inline-start-color: var(--accent-tip);
+  background-color: var(--bg-callout-tip);
+}
+
+.callout.tip .callout-title {
+  color: var(--accent-tip);
+}
+
+.callout.warn {
+  border-inline-start-color: var(--accent-warn);
+  background-color: var(--bg-callout-warn);
+}
+
+.callout.warn .callout-title {
+  color: var(--accent-warn);
+}
+
+.callout p:last-child {
+  margin-block-end: 0;
+}
+
+/* Elevated Just the Docs Tables */
+.table-wrapper {
+  overflow-x: auto;
+  max-inline-size: 100%;
+  margin-block: 1rem 1.5rem;
+  border-radius: 4px;
+  box-shadow: var(--shadow-elevated);
+  background-color: var(--bg-table);
+}
+
+table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 0.875rem;
+}
+
+thead th {
+  position: sticky;
+  inset-block-start: 0;
+  text-align: start;
+  font-weight: 600;
+  color: var(--text-heading);
+  background-color: var(--bg-table);
+  padding: 0.65rem 0.85rem;
+  border-block-end: 1px solid var(--border-color);
+  white-space: nowrap;
+}
+
+tbody td {
+  padding: 0.6rem 0.85rem;
+  border-block-end: 1px solid var(--border-color);
+  vertical-align: top;
+}
+
+tbody tr:last-child td {
+  border-block-end: 0;
+}
+
+/* Subtle Cards & Metrics */
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 0.85rem;
+  margin-block: 1rem 1.75rem;
+}
+
+.card {
+  display: block;
+  padding: 1rem 1.15rem;
+  background-color: var(--bg-table);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: var(--shadow-elevated);
+  text-decoration: none;
+  color: var(--text-body);
+  transition: border-color 0.15s ease;
+}
+
+.card:hover {
+  border-color: var(--accent);
+  text-decoration: none;
+}
+
+.card h3 {
+  margin-block: 0 0.35rem;
+  font-size: 0.96rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.card p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--text-body);
+}
+
+.metric-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin-block: 1rem 1.5rem;
+}
+
+.metric {
+  padding: 0.75rem 0.95rem;
+  background-color: var(--bg-table);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  box-shadow: var(--shadow-elevated);
+}
+
+.metric-label {
+  display: block;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.metric-value {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  margin-block-start: 0.15rem;
+}
+
+/* Content Footer (Just the Docs <hr> + Back to top + prev/next) */
+.content-footer {
+  margin-block-start: 3rem;
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--border-color);
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.content-footer-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.content-pager {
+  display: flex;
+  gap: 1.25rem;
+}
+
+/* Mobile Layout (< 800px, Just the Docs stacks header on top + collapsible nav) */
+@media (max-width: 50rem) {
+  .side-bar {
+    position: static;
+    inline-size: 100%;
+    align-items: stretch;
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border-color);
+    overflow: visible;
+  }
+
+  .side-bar-inner {
+    inline-size: 100%;
+  }
+
+  .site-header {
+    padding-inline: 1rem;
+  }
+
+  .mobile-menu-btn {
+    display: inline-flex;
+  }
+
+  .site-nav {
+    display: none;
+    padding-block: 0.75rem 1rem;
+  }
+
+  .site-nav.is-open {
+    display: block;
+  }
+
+  .site-footer {
+    display: none;
+  }
+
+  .main {
+    margin-inline-start: 0;
+    max-inline-size: 100%;
+  }
+
+  .main-header {
+    position: static;
+    padding-inline: 1rem;
+  }
+
+  .main-content-wrap {
+    padding: 1.5rem 1rem 2.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

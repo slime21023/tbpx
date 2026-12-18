@@ -1,0 +1,82 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+import { withBase } from '../../data/nav';
+---
+
+<DocsLayout
+  title="Taiwan Open Data Case Studies"
+  description="Four live Taiwan government open datasets validated end-to-end with tbpx CLI."
+  currentPath="/case-studies"
+>
+  <h1>Taiwan Open Data Case Studies</h1>
+  <p class="jtd-lead">
+    Every feature in <code>tbpx</code> was stress-tested against live public datasets from Taiwan
+    government portals and financial exchanges — spanning UTF-8 and legacy Big5 encodings, CSV and
+    <code>.xlsx</code> formats, ROC calendar dates, leading-zero identifiers, and real server-injected
+    HTML corruption.
+  </p>
+
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Taiwan Open Data validation summary">
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Dataset &amp; Source</th>
+          <th>Format / Encoding</th>
+          <th>Real-World Dirt Tested</th>
+          <th>Validation Result</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>1</td>
+          <td><a href={withBase('/case-studies/twse-stock-day')}>TWSE Daily Stock Trading</a></td>
+          <td>CSV / <code>UTF-8</code> (138 KB, 1,401 rows)</td>
+          <td>7-digit ROC dates (<code>1151217</code>), leading-zero alphanumeric codes (<code>00400A</code>), suspended stock nulls</td>
+          <td>Zero-edit <code>plan → run</code>: <strong>1,401 / 1,401</strong> emitted (0% error), Parquet 84 KB (57.7 ms)</td>
+        </tr>
+        <tr>
+          <td>2</td>
+          <td><a href={withBase('/case-studies/twse-bwibbu-big5')}>TWSE P/E, Yield &amp; P/B</a></td>
+          <td>CSV / <strong><code>Big5</code></strong> (65.9 KB, 1,087 rows)</td>
+          <td>Legacy Big5 encoding, Chinese title preamble at row 0, trailing comma column, <code>"-"</code> nulls</td>
+          <td>Auto-detected <code>Big5</code> &amp; <code>header_row=1</code>, <strong>1,087 / 1,087</strong> emitted (0% error)</td>
+        </tr>
+        <tr>
+          <td>3</td>
+          <td><a href={withBase('/case-studies/taipei-company-html-injection')}>Taipei Company Registry</a></td>
+          <td>CSV / <code>UTF-8</code> (67.2 KB, 501 rows)</td>
+          <td>Leading-zero Tax IDs (<code>統編</code>) + <strong>live server HTML error page injected at row 501</strong></td>
+          <td>Zero crash: <strong>500</strong> valid rows to Parquet, row 501 HTML cleanly quarantined to JSONL</td>
+        </tr>
+        <tr>
+          <td>4</td>
+          <td><a href={withBase('/case-studies/hsinchu-wifi-xlsx')}>Hsinchu Public Wi-Fi Usage</a></td>
+          <td><strong><code>.xlsx</code></strong> (15.8 KB, 133 rows)</td>
+          <td>Government Excel workbook (<code>工作表1</code>, 6 Chinese columns, traffic &amp; usage metrics)</td>
+          <td>Two-pass streaming: <strong>133 / 133</strong> emitted (0% error), Parquet 7.3 KB (<strong>7.97 ms</strong>)</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Read Each Walkthrough</h2>
+  <div class="card-grid">
+    <a class="card" href={withBase('/case-studies/twse-stock-day')}>
+      <h3>1. TWSE Daily Stock (UTF-8 CSV)</h3>
+      <p>ROC dates, leading-zero stock codes, and Snappy Parquet output.</p>
+    </a>
+    <a class="card" href={withBase('/case-studies/twse-bwibbu-big5')}>
+      <h3>2. TWSE P/E &amp; Yield (Big5 CSV)</h3>
+      <p>Automatic Big5 transcoding and preamble header discovery.</p>
+    </a>
+    <a class="card" href={withBase('/case-studies/taipei-company-html-injection')}>
+      <h3>3. Taipei Company Registry</h3>
+      <p>Quarantining a live Slim Application Error HTML page injected into CSV.</p>
+    </a>
+    <a class="card" href={withBase('/case-studies/hsinchu-wifi-xlsx')}>
+      <h3>4. Hsinchu Public Wi-Fi (.xlsx)</h3>
+      <p>Two-pass streaming .xlsx to Parquet in under 8 milliseconds.</p>
+    </a>
+  </div>
+</DocsLayout>

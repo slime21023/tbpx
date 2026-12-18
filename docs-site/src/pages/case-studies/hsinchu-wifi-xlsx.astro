@@ -1,0 +1,58 @@
+---
+import DocsLayout from '../../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="4. Hsinchu Public Wi-Fi (.xlsx)"
+  description="Case study: two-pass streaming .xlsx ingestion on a Hsinchu City Government Excel report to Parquet."
+  currentPath="/case-studies/hsinchu-wifi-xlsx"
+  parentTitle="Taiwan Open Data Case Studies"
+  parentHref="/case-studies"
+>
+  <h1>Case Study 4: Hsinchu Public Wi-Fi Usage (<code>.xlsx</code>)</h1>
+  <p class="jtd-lead">
+    Validating the two-pass streaming <code>XlsxWorkbook</code> / <code>XlsxSheetReader</code>
+    directly on a real municipal Excel workbook published via <code>data.gov.tw</code>.
+  </p>
+
+  <div class="metric-strip">
+    <div class="metric"><span class="metric-label">Input</span><span class="metric-value">15.8 KB .xlsx</span></div>
+    <div class="metric"><span class="metric-label">Rows Emitted</span><span class="metric-value">133 / 133</span></div>
+    <div class="metric"><span class="metric-label">Parquet Output</span><span class="metric-value">7.3 KB (-54%)</span></div>
+    <div class="metric"><span class="metric-label">Elapsed (debug)</span><span class="metric-value">7.97 ms</span></div>
+  </div>
+
+  <h2>Dataset Profile</h2>
+  <ul>
+    <li><strong>Source</strong>: Hsinchu City Government Open Data (<code>odws.hccg.gov.tw</code>, discovered via the official <code>data.gov.tw</code> catalog).</li>
+    <li><strong>Workbook Structure</strong>: Worksheet <code>工作表1</code>, 6 Chinese columns:
+      <code>年月</code> | <code>熱點名稱</code> | <code>使用人次</code> | <code>使用人數</code> | <code>總分鐘數</code> | <code>總流量MB</code>.
+    </li>
+    <li><strong>Streaming Architecture</strong>: Pass 1 scans <code>&lt;mergeCells&gt;</code> metadata without loading <code>&lt;sheetData&gt;</code>; Pass 2 streams rows with <code>read_row_into</code> buffer reuse directly into the Parquet <code>ArrowWriter</code>.</li>
+  </ul>
+
+  <h2>CLI Workflow</h2>
+  <pre><code># 1. Inspect worksheet list, headers, and EDA profile
+tbpx inspect gov_real.xlsx --sample 2
+
+# 2. Generate Parquet Spec and execute in streaming mode
+tbpx plan gov_real.xlsx --output-format parquet --out gov_xlsx_spec.json
+tbpx run gov_real.xlsx --spec gov_xlsx_spec.json \
+  --out gov_clean.parquet \
+  --quarantine gov_q.jsonl</code></pre>
+
+  <h2>Observed Output</h2>
+  <pre><code>inspect: format=xlsx, sheets=工作表1, active=工作表1, header_row=0, cols=6, rows=133
+headers=年月 | 熱點名稱 | 使用人次 | 使用人數 | 總分鐘數 | 總流量MB
+run: ok=true, emitted=133, quarantined=0, skipped_empty=0, skipped_summary=0, error_rate=0.0, elapsed_ms=7.97
+Parquet size: 7339 bytes</code></pre>
+
+  <div class="callout tip">
+    <div class="callout-title">Key Win: Zero-Config Excel to Parquet</div>
+    <p>
+      Without writing a single line of Python/pandas or loading the sheet into an in-memory DOM,
+      <code>tbpx</code> converted the government <code>.xlsx</code> report into a typed Snappy
+      Parquet file in <strong>7.97 ms</strong> with 54% size reduction and 0% error rate.
+    </p>
+  </div>
+</DocsLayout>

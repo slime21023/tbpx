@@ -1,0 +1,101 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="Getting Started"
+  description="Build tbpx, configure Cargo feature flags, and run the Agent-first CLI."
+  currentPath="/getting-started"
+>
+  <h1>Getting Started</h1>
+  <p class="jtd-lead">
+    Clone the workspace, build the <code>tbpx</code> CLI binary, or embed the lightweight
+    <code>tbpx</code> library directly into your Rust service.
+  </p>
+
+  <h2>Prerequisites</h2>
+  <ul>
+    <li>Rust toolchain supporting <strong>Edition 2024</strong> (<code>rustc 1.85+</code>).</li>
+    <li>Git and Cargo.</li>
+  </ul>
+
+  <h2>Build from Source</h2>
+  <pre><code>git clone https://github.com/slime21023/tbpx.git
+cd tbpx
+
+# Build the Agent-first CLI in release mode
+cargo build --release -p tbpx-cli
+
+# Run the entire workspace test suite (unit, integration, proptest PBT, CLI E2E, doctests)
+cargo test --workspace --all-features</code></pre>
+
+  <h2>Run the Built-In Library Demo</h2>
+  <p>
+    The core crate includes a zero-dependency example demonstrating encoding auto-detection,
+    header discovery, summary-row filtering, online EDA, and typed parsing:
+  </p>
+  <pre><code>cargo run -p tbpx --example tbpx_demo --all-features -- --demo</code></pre>
+
+  <h2>Cargo Feature Flags (<code>tbpx</code>)</h2>
+  <p>
+    Keep your service binary minimal by enabling only the formats and ecosystem bridges you need:
+  </p>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Cargo feature flags">
+    <table>
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th>Default</th>
+          <th>Dependencies</th>
+          <th>Purpose</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><em>(core)</em></td>
+          <td>Always</td>
+          <td><code>rust_decimal</code></td>
+          <td><code>ir</code>, <code>clean</code>, <code>parse</code>, <code>structure</code>, <code>profile</code></td>
+        </tr>
+        <tr>
+          <td><code>encoding</code></td>
+          <td>Yes</td>
+          <td><code>encoding_rs</code>, <code>chardetng</code></td>
+          <td>UTF-8/BOM/Big5/GBK/UTF-16 detection and constant-memory transcoding</td>
+        </tr>
+        <tr>
+          <td><code>csv</code></td>
+          <td>Yes</td>
+          <td><em>None</em></td>
+          <td>Zero-dependency fault-tolerant byte-level streaming CSV reader</td>
+        </tr>
+        <tr>
+          <td><code>xlsx</code></td>
+          <td>No</td>
+          <td><code>zip</code> (deflate), <code>quick-xml</code></td>
+          <td>Two-pass streaming <code>.xlsx</code> reader with live merged-cell expansion</td>
+        </tr>
+        <tr>
+          <td><code>serde</code></td>
+          <td>No</td>
+          <td><code>serde</code>, <code>rust_decimal/serde</code></td>
+          <td>Serialization for IR, profiles, and configs (ISO strings for dates)</td>
+        </tr>
+        <tr>
+          <td><code>chrono</code></td>
+          <td>No</td>
+          <td><code>chrono</code> (minimal)</td>
+          <td>Bidirectional <code>SimpleDate</code> / <code>SimpleDateTime</code> ↔ <code>chrono</code> conversions</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-title">Tip: Minimal Core Dependency</div>
+    <p>
+      If you only need cell-level cleaning, dirty number/ROC date parsing, and streaming EDA without
+      file readers, depend on <code>tbpx</code> with <code>default-features = false</code>.
+    </p>
+  </div>
+</DocsLayout>

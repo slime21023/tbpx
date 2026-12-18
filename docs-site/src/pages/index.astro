@@ -1,0 +1,76 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+import { withBase } from '../data/nav';
+---
+
+<DocsLayout
+  title="Overview"
+  description="Lightweight pure-Rust tabular dirty data preprocessing primitives, engine, and Agent-first CLI."
+  currentPath="/"
+>
+  <h1>tbpx</h1>
+  <p class="jtd-lead">
+    A lightweight, pure-Rust <strong>tabular dirty data preprocessing workspace</strong> with
+    first-class support for CJK / Taiwanese commercial reports (CSV and <code>.xlsx</code>),
+    combining a minimal primitives library, a declarative streaming engine, and an Agent-first stateless CLI.
+  </p>
+
+  <div class="callout">
+    <div class="callout-title">Design Philosophy</div>
+    <p>
+      <strong>Primitives over Framework:</strong> <code>tbpx</code> separates detection from transformation,
+      processes GB-scale files in constant memory, preserves exact financial precision via
+      <code>rust_decimal::Decimal</code>, and emits structured JSON outcomes for autonomous AI agents.
+    </p>
+  </div>
+
+  <h2>Workspace Architecture</h2>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="Workspace crates">
+    <table>
+      <thead>
+        <tr>
+          <th>Crate</th>
+          <th>Path</th>
+          <th>Responsibility</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>tbpx</code></td>
+          <td><code>crates/tbpx</code></td>
+          <td>Lightweight primitives library: two-layer IR, cleaners, dirty value parsers, streaming CSV/XLSX ingest, structural operators, and online EDA profilers.</td>
+        </tr>
+        <tr>
+          <td><code>tbpx-engine</code></td>
+          <td><code>crates/tbpx-engine</code></td>
+          <td>Declarative JSON <code>Spec</code> compiler, pre-compiled constraint validator, JSONL quarantine dead-letter engine, audit reporting, and streaming UTF-8 CSV / JSONL / Parquet writers.</td>
+        </tr>
+        <tr>
+          <td><code>tbpx-cli</code> (<code>tbpx</code>)</td>
+          <td><code>crates/tbpx-cli</code></td>
+          <td>Agent-first stateless CLI (<code>inspect</code>, <code>plan</code>, <code>dry-run</code>, <code>run</code>, <code>schema</code>) with strict JSON stdout envelopes and deterministic exit codes.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Explore the Documentation</h2>
+  <div class="card-grid">
+    <a class="card" href={withBase('/getting-started')}>
+      <h3>Getting Started</h3>
+      <p>Workspace setup, Cargo feature flags, and running your first streaming pipeline.</p>
+    </a>
+    <a class="card" href={withBase('/library')}>
+      <h3>Core Library (tbpx)</h3>
+      <p>Six composable modules: ir, clean, parse, ingest, structure, and streaming profile.</p>
+    </a>
+    <a class="card" href={withBase('/cli')}>
+      <h3>Engine &amp; Agent CLI</h3>
+      <p>Inspect → Plan → Dry-Run → Run workflow, JSON envelopes, constraints, and Parquet output.</p>
+    </a>
+    <a class="card" href={withBase('/case-studies')}>
+      <h3>Taiwan Open Data Case Studies</h3>
+      <p>Four live government datasets (TWSE, Taipei, Hsinchu) covering Big5, ROC dates, HTML injection, and .xlsx.</p>
+    </a>
+  </div>
+</DocsLayout>

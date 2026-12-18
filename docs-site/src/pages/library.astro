@@ -1,0 +1,111 @@
+---
+import DocsLayout from '../layouts/DocsLayout.astro';
+---
+
+<DocsLayout
+  title="Core Library (tbpx)"
+  description="Architecture and API guide for the six core modules of the tbpx primitives crate."
+  currentPath="/library"
+>
+  <h1>Core Library (<code>tbpx</code>)</h1>
+  <p class="jtd-lead">
+    <code>tbpx</code> provides six decoupled modules designed for GB-scale streaming pipelines and
+    CJK commercial reports.
+  </p>
+
+  <h2>Module Map</h2>
+  <div class="table-wrapper" tabindex="0" role="region" aria-label="tbpx core modules">
+    <table>
+      <thead>
+        <tr>
+          <th>Module</th>
+          <th>Key Types &amp; Traits</th>
+          <th>Highlights</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><code>ir</code></td>
+          <td><code>RawCell</code>, <code>RawRow</code>, <code>TypedValue</code>, <code>RowStream</code>, <code>RowStreamExt</code></td>
+          <td>Two-layer IR with <code>u64</code> row indices, <code>CellFlags</code>, buffer-reusing <code>read_row_into</code>, and <code>.filter_rows()</code> / <code>.map_rows()</code> / <code>.batches()</code> combinators.</td>
+        </tr>
+        <tr>
+          <td><code>ingest</code></td>
+          <td><code>TranscodingReader</code>, <code>CsvReader</code>, <code>XlsxWorkbook</code>, <code>XlsxSheetReader</code></td>
+          <td>Auto Big5/GBK/UTF-8/UTF-16 transcoding, delimiter inference, runaway-quote truncation guard, and two-pass streaming <code>.xlsx</code> merge expansion.</td>
+        </tr>
+        <tr>
+          <td><code>structure</code></td>
+          <td><code>LookaheadWindow</code>, <code>TrailingWindow</code>, <code>SummaryRowDetector</code>, <code>ForwardFiller</code></td>
+          <td>Heuristic header scoring, multi-row header flattening, name deduplication, empty/subtotal row filtering, width alignment, and vertical <code>ffill</code>.</td>
+        </tr>
+        <tr>
+          <td><code>clean</code></td>
+          <td><code>CellCleaner</code>, <code>CleanChain</code>, <code>WhitespaceCleaner</code>, <code>WidthCleaner</code>, <code>NullCleaner</code></td>
+          <td>Zero-copy fast paths (<code>CleanOutcome::Unchanged</code>), BOM/ZWSP stripping, full-width ↔ half-width conversion, and Excel/CJK null tokens.</td>
+        </tr>
+        <tr>
+          <td><code>parse</code></td>
+          <td><code>CellParser</code>, <code>parse_as</code>, <code>NumberParseOptions</code>, <code>DateParseOptions</code>, <code>BoolParseOptions</code></td>
+          <td>Accounting negatives <code>(1,234)</code>, extensible currencies/units (<code>萬</code>, <code>億</code>, <code>K</code>, <code>仟元</code>), ROC dates (<code>113/05/01</code>, <code>民國113年5月1日</code>), and schema-driven parsing.</td>
+        </tr>
+        <tr>
+          <td><code>profile</code></td>
+          <td><code>TableProfiler</code>, <code>ColumnProfiler</code>, <code>ProfilerOptions</code>, <code>StreamingProfiler</code></td>
+          <td>Welford online stats + Chan parallel <code>merge()</code>, reservoir quantiles, 4 KB Exact-to-HyperLogLog cardinality, Space-Saving Top-K, and dirt counters (including <code>leading_zero_ints</code>).</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>Composing a Streaming Pipeline in Rust</h2>
+  <pre><code>use std::io::Cursor;
+use tbpx::ingest::&#123;CsvOptions, CsvReader&#125;;
+use tbpx::ir::&#123;RawRow, RowStream, RowStreamExt&#125;;
+use tbpx::profile::&#123;ProfilerOptions, StreamingProfiler, TableProfiler&#125;;
+use tbpx::structure::&#123;
+    align_row_width, detect_header_row, is_empty_row, normalize_header_names,
+    HeaderNormOptions, LookaheadWindow, SummaryRowDetector, WidthAlignMode,
+&#125;;
+
+let csv_data = "2024 Report\n\nDate,Region,Amount\n113/05/01,Taipei,\"NT$ 1,250.50\"\nTotal,,\"NT$ 1,250.50\"\n";
+let reader = CsvReader::from_reader_auto_encoding(Cursor::new(csv_data), CsvOptions::default())?;
+
+let mut window = LookaheadWindow::fill(reader, 64)?;
+let header = detect_header_row(window.peek_rows()).unwrap();
+let raw_names: Vec&lt;String&gt; = window.peek_rows()[header.row_offset]
+    .cells.iter().map(|c| c.as_str().to_owned()).collect();
+let headers = normalize_header_names(&amp;raw_names, &amp;HeaderNormOptions::default());
+window.skip_rows(header.row_offset + 1)?;
+
+let summary = SummaryRowDetector::default();
+let width = headers.len();
+let mut stream = window
+    .filter_rows(|r| !is_empty_row(r) &amp;&amp; !summary.is_summary_row(r))
+    .map_rows(|r| &#123; align_row_width(r, width, WidthAlignMode::PadAndTruncate); &#125;);
+
+let mut profiler = TableProfiler::with_headers(headers, ProfilerOptions::default());
+let mut row = RawRow::default();
+while stream.read_row_into(&amp;mut row)? &#123;
+    profiler.feed_row(&amp;row);
+&#125;
+let profile = profiler.finish();</code></pre>
+
+  <h2>Extensible Schema Parsing (<code>CellParser</code>)</h2>
+  <p>
+    Upper-level engines can mix built-in <code>TypedCellParser</code> instances with custom domain
+    parsers (such as Taiwan 8-digit Tax IDs or SKU validators) in a single schema vector:
+  </p>
+  <pre><code>use tbpx::ir::&#123;ParseOutcome, TypedValue, ValueType&#125;;
+use tbpx::parse::&#123;CellParser, NumberParseOptions, ParseConfig, TypedCellParser&#125;;
+
+let cfg = ParseConfig &#123;
+    number: NumberParseOptions::commercial()
+        .with_extra_currency_prefixes(["SGD"])
+        .with_extra_units([("K", 1_000), ("仟元", 1_000)]),
+    ..ParseConfig::default()
+&#125;;
+
+let amount_parser = TypedCellParser::new(ValueType::Decimal, cfg);
+let parsed: ParseOutcome&lt;TypedValue&gt; = amount_parser.parse("SGD 12.5K");</code></pre>
+</DocsLayout>
